@@ -2,8 +2,9 @@ pipeline {
     agent any
 
     stages {
-        stage('Clone') {
+        stage('Clean & Clone') {
             steps {
+                cleanWs() 
                 checkout scm
             }
         }
@@ -11,7 +12,7 @@ pipeline {
         stage('Build') {
             steps {
                 echo "Building..."
-                sh 'docker build --target builder -t cjson-builder:latest .'
+                sh 'docker build --no-cache --target builder -t cjson-builder:latest .'
             }
         }
 
@@ -32,15 +33,22 @@ pipeline {
 
         stage('Publish') {
             steps {
-                echo "Publishing..."
-                sh '''
+                echo "Publishing version 1.0.${env.BUILD_NUMBER}..."
+                sh """
                 docker create --name cjson-extractor cjson-deploy:latest
                 docker cp cjson-extractor:/usr/lib/libcjson.so ./libcjson.so
                 docker rm cjson-extractor
-                tar -czvf cjson-artifact.tar.gz libcjson.so
-                '''
-                archiveArtifacts artifacts: 'cjson-artifact.tar.gz', fingerprint: true
+                tar -czvf cjson-1.0.${env.BUILD_NUMBER}.tar.gz libcjson.so
+                """
+                archiveArtifacts artifacts: "cjson-1.0.${env.BUILD_NUMBER}.tar.gz", fingerprint: true
             }
+        }
+    }
+    
+    post {
+        always {
+            cleanWs()
+            echo "Przestrzeń robocza została wyczyszczona."
         }
     }
 }
