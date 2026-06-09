@@ -1,0 +1,31 @@
+name: cJSON CI Build
+
+on:
+  push:
+    branches:
+      - ino_dev
+
+jobs:
+  build_cjson:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: |
+          mkdir build
+          cd build
+          cmake ..
+
+      - name: Build cJSON library
+        run: |
+          cd build
+          make
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libcjson-shared-library
+          path: build/libcjson.so*
